@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Book Summaries</title>
+<meta name="claude:search" content="A book summary maker. Type a book name or photograph its cover, pick a length, and save the summary to a personal library.">
+<style>
+:root{--bg:#faf7f2;--fg:#222;--card:#fff;--line:#d8d0c4;--acc:#8a3b12;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171512;--fg:#eee;--card:#221f1b;--line:#443e36;--acc:#f0a070;--on:#171512;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#171512;--fg:#eee;--card:#221f1b;--line:#443e36;--acc:#f0a070;--on:#171512;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto}
+input,select,button{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);max-width:100%}
+.w{width:100%;margin-bottom:8px}
+.p{background:var(--acc);color:var(--on);border:0}
+#out{white-space:pre-wrap;margin:12px 0}
+details{border-top:1px solid var(--line);padding:8px 0}
+details div{white-space:pre-wrap}
+</style>
+<main>
+<h1>Book Summaries</h1>
+<input id="name" class="w" placeholder="Book name (author helps)">
+<label>Or cover photo<input id="photo" class="w" type="file" accept="image/*"></label>
+<select id="len" class="w"><option value="1-2 lines">1–2 lines</option><option value="about 1 page (350 words)" selected>1 page</option><option value="up to 3 pages (1000 words)">Up to 3 pages</option></select>
+<select id="lang" class="w" aria-label="Language"><option>English</option><option value="Tamil">தமிழ் (Tamil)</option></select>
+<label><input id="end" type="checkbox" checked> Include the ending</label><br><br>
+<button id="go" class="p">Summarise</button> <button id="save" hidden>Save</button>
+<div id="msg" role="status"></div>
+<div id="out"></div>
+<h2>My library</h2>
+<div id="lib">Loading…</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let col=null,local=false,books=[],current=null,sample=null;
+function draw(){
+  const L=$('lib');L.textContent=books.length?'':'Nothing saved yet.';
+  books.sort((a,b)=>b.at-a.at).forEach(b=>{
+    const d=document.createElement('details'),s=document.createElement('summary'),t=document.createElement('div'),x=document.createElement('button');
+    s.textContent=b.title;t.textContent=b.text;x.textContent='Delete';
+    x.onclick=async()=>{if(x.textContent==='Delete'){x.textContent='Tap again to delete';return}
+      try{if(local){books=books.filter(y=>y.id!==b.id);store();draw()}else await col.doc(b.id).delete()}catch(e){$('msg').textContent='Could not delete.'}};
+    d.append(s,t,x);L.append(d);
+  });
+}
+function store(){localStorage.setItem('books',JSON.stringify(books))}
+async function init(){
+  try{
+    const db=await claude.use('db'),user=await claude.use('user');
+    if(db&&user){
+      col=db.collection('data/users/'+await user.id());
+      col.onSnapshot(q=>{books=q.docs.map(d=>({...d.data(),id:d.id}));draw()},()=>$('lib').textContent='Could not load library.');
+      return;
+    }
+  }catch(e){}
+  local=true;
+  try{books=JSON.parse(localStorage.getItem('books'))||[]}catch(e){}
+  draw();
+}
+const ready=(async()=>{try{sample=await claude.use('sample')}catch(e){}})();
+$('go').onclick=async()=>{
+  const name=$('name').value.trim(),file=$('photo').files[0];
+  if(!name&&!file){$('msg').textContent='Enter a book name or add a cover photo.';return}
+  $('go').disabled=true;$('save').hidden=true;$('out').textContent='';$('msg').textContent='Working…';
+  try{
+    await ready;
+    if(!sample)throw{message:'Summaries work only when this page is opened in Claude, signed in.'};
+    const opts={webSearch:true};
+    if(file){const l=await sample.limits();if(!l.images)throw{message:'Photos are not supported here. Type the name instead.'};opts.images=[file]}
+    const r=await sample(`Summarise the book ${name?JSON.stringify(name):'shown on this cover'}. First line: title and author only. Then a summary of ${$('len').value}, ${$('end').checked?'covering the whole story including the ending':'with no spoilers'}. Use your own words, no quotations from the book. Never invent plot details; say what you could not confirm. Plain text, no markdown. Write the whole answer in ${$('lang').value}. Search using the English book name too.`,opts);
+    $('out').textContent=r.text;$('msg').textContent='';
+    current={title:r.text.split('\n')[0].slice(0,120),text:r.text};
+    $('save').hidden=false;
+  }catch(e){$('msg').textContent=e.message||'Something went wrong. Try again.'}
+  $('go').disabled=false;
+};
+$('save').onclick=async()=>{
+  const b={...current,at:Date.now()};
+  $('save').hidden=true;
+  try{
+    if(local){books.push({...b,id:String(b.at)});store();draw()}else await col.doc('b'+b.at).set(b);
+    $('msg').textContent='Saved.';
+  }catch(e){$('msg').textContent='Could not save.';$('save').hidden=false}
+};
+init();
+</script>
