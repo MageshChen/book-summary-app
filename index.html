@@ -1,87 +1,248 @@
-<!doctype html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Book Summaries</title>
-<meta name="claude:search" content="A book summary maker. Type a book name or photograph its cover, pick a length, and save the summary to a personal library.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Books</title>
 <style>
-:root{--bg:#faf7f2;--fg:#222;--card:#fff;--line:#d8d0c4;--acc:#8a3b12;--on:#fff}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171512;--fg:#eee;--card:#221f1b;--line:#443e36;--acc:#f0a070;--on:#171512;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#171512;--fg:#eee;--card:#221f1b;--line:#443e36;--acc:#f0a070;--on:#171512;color-scheme:dark}
-:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-*{box-sizing:border-box}
-body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
-main{max-width:640px;margin:auto}
-input,select,button{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);max-width:100%}
-.w{width:100%;margin-bottom:8px}
-.p{background:var(--acc);color:var(--on);border:0}
-#out{white-space:pre-wrap;margin:12px 0}
-details{border-top:1px solid var(--line);padding:8px 0}
-details div{white-space:pre-wrap}
+body{margin:0 auto;max-width:900px;padding:20px 16px;background:#f7f5ef;color:#21352e;font:15px system-ui,sans-serif}
+[hidden]{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+input,select,button{font:inherit;padding:8px 10px;border:1px solid #ccd;border-radius:8px;background:#fff;color:inherit}
+button{cursor:pointer}button[aria-pressed=true]{background:#214e41;color:#fff}
+#q{flex:1;min-width:180px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+article{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #dedfd5;border-radius:10px;padding:10px}
+article img{width:100%;height:220px;object-fit:contain}
+article button{margin-top:auto}
+.g{align-items:start}
+details div{max-height:150px;overflow-y:auto;font-size:13px;line-height:1.5;margin-top:6px}
+article{min-width:0;overflow-wrap:anywhere}
+#sum input,#sum textarea{box-sizing:border-box;width:100%}#sum section,#sum article{border:1px solid #dedfd5;border-radius:12px;padding:16px;margin:12px 0;background:#fff}#sum pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}#sum label{display:block;margin:8px 0}
 </style>
-<main>
-<h1>Book Summaries</h1>
-<input id="name" class="w" placeholder="Book name (author helps)">
-<label>Or cover photo<input id="photo" class="w" type="file" accept="image/*"></label>
-<select id="len" class="w"><option value="1-2 lines">1–2 lines</option><option value="about 1 page (350 words)" selected>1 page</option><option value="up to 3 pages (1000 words)">Up to 3 pages</option></select>
-<select id="lang" class="w" aria-label="Language"><option>English</option><option value="Tamil">தமிழ் (Tamil)</option></select>
-<label><input id="end" type="checkbox" checked> Include the ending</label><br><br>
-<button id="go" class="p">Summarise</button> <button id="save" hidden>Save</button>
-<div id="msg" role="status"></div>
-<div id="out"></div>
-<h2>My library</h2>
-<div id="lib">Loading…</div>
-</main>
+<style>
+:root{color-scheme:light;--g:#173f35;--ink:#1d2623;--paper:#f4f6f3;--line:#d5ddd7;--brass:#e0b354}
+body{max-width:none;padding:0 0 48px;background:var(--paper);color:var(--ink);font:16px/1.6 "Source Sans 3",system-ui,sans-serif}
+h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.25}
+header{background:var(--g);color:#fff;padding:32px max(24px,calc(50% - 776px)) 0;border-bottom:4px solid var(--brass)}
+header h1{margin:0;font-size:2.6rem}header p{margin:4px 0 24px;color:#cfe0d8}
+nav{display:flex;gap:4px}
+header nav button{border:0;border-radius:8px 8px 0 0;background:transparent;color:#fff;padding:10px 20px}
+header nav button[aria-pressed=true]{background:var(--paper);color:var(--g);font-weight:600}
+#sum,#cat{max-width:1600px;margin:auto;padding:24px 24px 0}
+button,input,select{border-color:var(--line);min-height:42px}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+#sum .find{margin:0;padding:24px}
+.find>label{font:600 1.3rem Literata,Georgia,serif}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+#sum .bar input{flex:1;min-width:200px;width:auto}
+#wb{background:var(--g);border-color:var(--g);color:#fff;font-weight:600;padding-inline:20px}
+.opts{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+#sum .opts label{display:flex;gap:8px;align-items:center;margin:0}
+#sum .opts input{width:18px;min-height:18px;accent-color:var(--g)}
+#wr>button{margin:0 8px 8px 0}
+.head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-top:32px;border-bottom:1px solid var(--line)}
+.head h2{margin:0 0 8px}.head p{margin:0;color:#56655f}.head label{margin-left:auto!important}
+#sum #results article{border-width:0 0 0 6px;border-color:var(--g);border-radius:4px}
+#results article h3{margin:0 0 8px;font-size:1.1rem}
+summary{cursor:pointer;color:var(--g);font-weight:600}
+#sum pre{max-width:70ch}
+.g{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px;align-items:stretch}
+.g article{padding:0 14px 14px;gap:4px;border-radius:12px;overflow:hidden;line-height:1.4}
+.g article img{box-sizing:border-box;width:calc(100% + 28px);max-width:none;height:250px;margin:0 -14px 10px;padding:16px;background:#e6ebe7;object-fit:contain;filter:drop-shadow(0 4px 6px #0003)}
+.g article:not(:has(img))::before{content:"No cover";display:grid;place-items:center;height:250px;margin:0 -14px 10px;background:#e6ebe7;color:#56655f}
+.g article>b{font:600 1.05rem/1.35 Literata,Georgia,serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.g article>span{color:#56655f}.g article>small{color:#56655f}
+.g article a{color:var(--g);font-weight:600;text-decoration:none}.g article a:hover{text-decoration:underline}
+.g article button{margin-top:auto;border-color:var(--g);color:var(--g);font-weight:600}
+.g article button[aria-pressed=true]{background:var(--g);color:#fff}
+.g article a+button{margin-top:auto}.g article>a{margin:6px 0 10px}
+#cat h2{font-size:1.5rem;margin:8px 0}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap">
+</head>
+<body>
+<header><h1>Books</h1><p>Find a story and read what happens.</p><nav><button id="tabS" aria-pressed="true">Summaries</button><button id="tabC" aria-pressed="false">Catalog</button></nav></header>
+<div id="sum"><section class="find"><label for="sq">Which book are you looking for?</label><div class="bar"><input id="sq" type="search" placeholder="Title or author"><button type="button" id="wb">🔍 Search online</button></div>
+<div class="opts"><label>Length <select id="wl"><option value="0">1–2 lines</option><option value="350" selected>1 page</option><option value="1000">Up to 3 pages</option></select></label><label>Language <select id="wg"><option value="en">English</option><option value="ta">தமிழ் (Tamil)</option></select></label><label><input type="checkbox" id="we" checked> Include the ending</label></div><p id="ws2" role="status"></p><div id="wr"></div></section>
+<div class="head"><h2>Library</h2><p id="count"></p><label>Show <select id="filter"><option value="all">All</option><option value="seed">Included summaries</option><option value="mine">My notes</option></select></label></div><p id="status" role="status"></p><div id="results"></div></div>
+<div id="cat" hidden>
+<div class="row"><button id="t1" aria-pressed="true">Discover</button><button id="t2" aria-pressed="false">My collection (<span id="c">0</span>)</button></div>
+<section id="disc">
+<form id="f" class="row">
+<input id="q" placeholder="Title, author or keyword" aria-label="Search">
+<select id="md" aria-label="Mood"></select>
+<select id="gn" aria-label="Genre"></select>
+<select id="rg" aria-label="Region"></select>
+<select id="src" aria-label="Source"><option value="g">Google Books</option><option value="o">Open Library</option></select>
+<button>🔍 Search</button>
+<span id="kb"><input id="k" type="password" placeholder="Google API key (optional)" aria-label="Google API key" autocomplete="off"> <button type="button" id="ks">Save key</button></span>
+</form>
+<div class="row"><h2>This week's shelf</h2><button id="sh">Shuffle</button></div>
+<p id="ws" role="status"></p><div class="g" id="wk"></div>
+<h2>Books</h2>
+<p id="note" role="status"></p><p id="km" role="status"></p>
+<p id="st" role="status"></p><div class="g" id="all"></div>
+<p><a id="web" target="_blank" rel="noopener" hidden>Not here? Search Google ↗</a></p>
+<p><button id="more" hidden>Load more</button></p>
+</section>
+<section id="mine" hidden>
+<form id="add" class="row">
+<input id="at" placeholder="Title" aria-label="Title" required>
+<input id="aa" placeholder="Author" aria-label="Author" required>
+<button>Add book</button>
+</form>
+<p id="msg"></p><button id="undo" hidden>Undo remove</button>
+<div class="g" id="col"></div>
+</section>
+</div>
 <script>
-const $=id=>document.getElementById(id);
-let col=null,local=false,books=[],current=null,sample=null;
+const $=i=>document.getElementById(i),KEY="folio-live-v1";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const opts=(id,label,list)=>{$(id).add(new Option(label,""));list.forEach(v=>$(id).add(new Option(v,v)))};
+opts("md","Any mood",["Heartbreak","Healing","Self-discovery","Hope"]);
+opts("gn","Any genre",["Poetry","Fiction","Romance","Mystery","Fantasy","Science fiction","Biography","Self-help"]);
+opts("rg","Any region",["India","Asia","Europe","North America","Latin America","Africa","Middle East","Oceania"]);
+const MOOD={Heartbreak:"heartbreak",Healing:"grief","Self-discovery":"self-realization",Hope:"hope"};
+let mine=[],seen=new Map(),page=1,shown=[],last=null,off=Math.floor(Date.now()/6048e5)%30*3,run=0,wrun=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))mine=s.filter(b=>b&&b.id&&b.t)}catch{}
+let titleOnly=false;
+const norm=t=>String(t).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim().replace(/^(a|an|the) /,"");
+function rank(list){const q=norm($("q").value),sc=b=>norm(b.t)===q?0:norm(b.t).includes(q)?1:2;return q?[...list].sort((x,y)=>sc(x)-sc(y)):list}
+function query(){
+const p=[],q=$("q").value.trim(),m=$("md").value,g=$("gn").value,r=$("rg").value;
+if(q)p.push(titleOnly?'title:"'+q.replace(/"/g,"")+'"':"("+q+")");
+if(m)p.push('subject:"'+MOOD[m]+'"');
+if(g)p.push('subject:"'+g.toLowerCase()+'"');
+if(r)p.push('place:"'+r+'"');
+return p.join(" AND ")||'subject:"poetry"';
+}
+async function google(extra){
+const q=$("q").value.trim(),m=$("md").value,g=$("gn").value,r=$("rg").value;
+const terms=[q&&titleOnly?'intitle:"'+q.replace(/"/g,"")+'"':q,m?MOOD[m]:"",g?"subject:"+g.toLowerCase():"",r].filter(Boolean).join(" ")||"subject:poetry";
+const n=extra.limit,u=new URLSearchParams({q:terms,maxResults:n,startIndex:extra.offset??((extra.page||1)-1)*n});
+if($("k").value.trim())u.set("key",$("k").value.trim());
+const res=await Promise.race([fetch("https://www.googleapis.com/books/v1/volumes?"+u),new Promise((_,no)=>setTimeout(()=>no(new Error("timed out")),45000))]);
+if((res.status===400||res.status===403)&&$("k").value)$("kb").hidden=false;
+if(!res.ok)throw new Error(res.status===429?"limit reached":res.status);
+return ((await res.json()).items||[]).filter(d=>d.volumeInfo?.title).map(d=>{const v=d.volumeInfo;const b={id:"g-"+d.id,t:v.title,a:(v.authors||["Unknown author"]).join(", "),y:(v.publishedDate||"").slice(0,4),c:0,d:v.description||"",u:(v.previewLink||v.infoLink||"").replace("http:","https:"),img:(v.imageLinks?.thumbnail||"").replace("http:","https:")};seen.set(b.id,b);return b});
+}
+async function get(extra){
+if($("src").value==="g"){try{const r=await google(extra);$("note").textContent="";return r}
+catch(e){$("note").textContent="Google Books unavailable ("+e.message+"). Showing Open Library."}}
+else $("note").textContent="";
+const u=new URLSearchParams({q:query(),fields:"key,title,author_name,first_publish_year,cover_i",...extra});
+const res=await Promise.race([fetch("https://openlibrary.org/search.json?"+u),new Promise((_,no)=>setTimeout(()=>no(new Error("timed out")),45000))]);
+if(!res.ok)throw new Error(res.status);
+return (await res.json()).docs.filter(d=>d.key&&d.title).map(d=>{const b={id:d.key,t:d.title,a:(d.author_name||["Unknown author"]).join(", "),y:d.first_publish_year||"",c:d.cover_i||0};seen.set(b.id,b);return b});
+}
+function card(b,inCol){const saved=mine.some(x=>x.id===b.id);
+return `<article>${b.c||b.img?`<img src="${b.c?`https://covers.openlibrary.org/b/id/${+b.c}-M.jpg`:esc(b.img)}" alt="" loading="lazy">`:""}<b>${esc(b.t)}</b><span>${esc(b.a)}</span><small>${esc(b.y||"")}</small>${b.d?`<details><summary>Summary</summary><div>${esc(b.d.replace(/<[^>]*>/g," "))}</div></details>`:""}${b.u||b.id.startsWith("/works/")?`<a href="${esc(b.u||"https://openlibrary.org"+b.id)}" target="_blank" rel="noopener">Open book ↗</a>`:""}<button data-id="${esc(b.id)}" aria-pressed="${saved}">${inCol?"Remove":saved?"Saved ✓":"Save"}</button></article>`}
+let week=[];
 function draw(){
-  const L=$('lib');L.textContent=books.length?'':'Nothing saved yet.';
-  books.sort((a,b)=>b.at-a.at).forEach(b=>{
-    const d=document.createElement('details'),s=document.createElement('summary'),t=document.createElement('div'),x=document.createElement('button');
-    s.textContent=b.title;t.textContent=b.text;x.textContent='Delete';
-    x.onclick=async()=>{if(x.textContent==='Delete'){x.textContent='Tap again to delete';return}
-      try{if(local){books=books.filter(y=>y.id!==b.id);store();draw()}else await col.doc(b.id).delete()}catch(e){$('msg').textContent='Could not delete.'}};
-    d.append(s,t,x);L.append(d);
-  });
+$("wk").innerHTML=week.map(b=>card(b)).join("");
+$("all").innerHTML=shown.map(b=>card(b)).join("");
+$("col").innerHTML=mine.length?mine.map(b=>card(b,true)).join(""):"<p>Nothing saved yet.</p>";
+$("c").textContent=mine.length;$("undo").hidden=!last;
 }
-function store(){localStorage.setItem('books',JSON.stringify(books))}
-async function init(){
-  try{
-    const db=await claude.use('db'),user=await claude.use('user');
-    if(db&&user){
-      col=db.collection('data/users/'+await user.id());
-      col.onSnapshot(q=>{books=q.docs.map(d=>({...d.data(),id:d.id}));draw()},()=>$('lib').textContent='Could not load library.');
-      return;
-    }
-  }catch(e){}
-  local=true;
-  try{books=JSON.parse(localStorage.getItem('books'))||[]}catch(e){}
-  draw();
+async function weekly(){
+const n=++wrun;week=[];$("ws").textContent="Loading…";draw();
+try{let w=await get({limit:6,offset:off});
+if(!w.length&&off){off=0;w=await get({limit:6})}
+if(n!==wrun)return;week=w;$("ws").textContent=w.length?"":"No picks for these filters."}
+catch(e){if(n!==wrun)return;$("ws").textContent="Could not load books ("+e.message+")."}
+draw();
 }
-const ready=(async()=>{try{sample=await claude.use('sample')}catch(e){}})();
-$('go').onclick=async()=>{
-  const name=$('name').value.trim(),file=$('photo').files[0];
-  if(!name&&!file){$('msg').textContent='Enter a book name or add a cover photo.';return}
-  $('go').disabled=true;$('save').hidden=true;$('out').textContent='';$('msg').textContent='Working…';
-  try{
-    await ready;
-    if(!sample)throw{message:'Summaries work only when this page is opened in Claude, signed in.'};
-    const opts={webSearch:true};
-    if(file){const l=await sample.limits();if(!l.images)throw{message:'Photos are not supported here. Type the name instead.'};opts.images=[file]}
-    const r=await sample(`Summarise the book ${name?JSON.stringify(name):'shown on this cover'}. First line: title and author only. Then a summary of ${$('len').value}, ${$('end').checked?'covering the whole story including the ending':'with no spoilers'}. Use your own words, no quotations from the book. Never invent plot details; say what you could not confirm. Plain text, no markdown. Write the whole answer in ${$('lang').value}. Search using the English book name too.`,opts);
-    $('out').textContent=r.text;$('msg').textContent='';
-    current={title:r.text.split('\n')[0].slice(0,120),text:r.text};
-    $('save').hidden=false;
-  }catch(e){$('msg').textContent=e.message||'Something went wrong. Try again.'}
-  $('go').disabled=false;
-};
-$('save').onclick=async()=>{
-  const b={...current,at:Date.now()};
-  $('save').hidden=true;
-  try{
-    if(local){books.push({...b,id:String(b.at)});store();draw()}else await col.doc('b'+b.at).set(b);
-    $('msg').textContent='Saved.';
-  }catch(e){$('msg').textContent='Could not save.';$('save').hidden=false}
-};
-init();
+async function list(more){
+const n=++run;const qv=$("q").value.trim();$("web").hidden=!qv;$("web").href="https://www.google.com/search?q="+encodeURIComponent(qv+" book");page=more?page+1:1;if(!more)shown=[];
+$("st").textContent="Loading…";$("more").hidden=true;draw();
+try{let r=await get({limit:12,page});if(n!==run)return;const full=r.length;
+if(!more&&$("q").value.trim()){titleOnly=true;const p=get({limit:12,page:1});titleOnly=false;
+try{r=rank([...await p,...r])}catch{r=rank(r)}if(n!==run)return}
+const ids=new Set(shown.map(b=>b.id));shown=shown.concat(r.filter(b=>!ids.has(b.id)&&ids.add(b.id)));
+$("st").textContent=shown.length?"":"No books found. Try fewer filters.";$("more").hidden=full<12}
+catch(e){if(n!==run)return;if(more)page--;$("st").textContent="Could not load books ("+e.message+"). Try again.";$("more").hidden=!more}
+draw();
+}
+const reload=()=>{off=Math.floor(Date.now()/6048e5)%30*3;weekly();list()};
+$("f").onsubmit=e=>{e.preventDefault();reload()};
+for(const i of["md","gn","rg","src"])$(i).onchange=reload;
+$("more").onclick=()=>list(true);
+$("sh").onclick=()=>{off+=6;weekly()};
+function view(c){$("disc").hidden=c;$("mine").hidden=!c;$("t1").setAttribute("aria-pressed",!c);$("t2").setAttribute("aria-pressed",c)}
+$("t1").onclick=()=>view(false);$("t2").onclick=()=>view(true);
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(mine));$("msg").textContent=""}catch{$("msg").textContent="This browser could not save the change."}}
+document.addEventListener("click",e=>{const s=e.target.closest("[data-id]");if(!s)return;
+const i=mine.findIndex(b=>b.id===s.dataset.id);
+if(i>=0)last=mine.splice(i,1)[0];else if(seen.has(s.dataset.id))mine.push(seen.get(s.dataset.id));
+persist();draw()});
+$("undo").onclick=()=>{if(last&&!mine.some(b=>b.id===last.id))mine.push(last);last=null;persist();draw()};
+$("add").onsubmit=e=>{e.preventDefault();const t=$("at").value.trim(),a=$("aa").value.trim();if(!t||!a)return;
+mine.push({id:"custom-"+Date.now(),t,a});persist();$("add").reset();draw()};
+const MY_KEY=""; // optional: paste your key between the quotes on your own copy
+let saved="";try{saved=localStorage.getItem(KEY+"-gkey")||""}catch{}
+$("k").value=MY_KEY||saved;$("kb").hidden=!!$("k").value;
+function saveKey(){const v=$("k").value.trim();if(!v)return;
+try{localStorage.setItem(KEY+"-gkey",v);if(localStorage.getItem(KEY+"-gkey")!==v)throw 0;$("km").textContent="";$("kb").hidden=true}
+catch{$("km").textContent="This window can't save the key."}
+reload()}
+$("ks").onclick=saveKey;
+$("k").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();saveKey()}};
+reload();
+function tab(x){$("cat").hidden=!x;$("sum").hidden=x;$("tabC").setAttribute("aria-pressed",x);$("tabS").setAttribute("aria-pressed",!x)}
+$("tabS").onclick=()=>tab(false);$("tabC").onclick=()=>tab(true);
 </script>
+<script>(()=>{
+const $=id=>document.getElementById(id),KEY='booksummary-v2-notes';let seed=[],mine=[];const valid=x=>x&&typeof x.title==='string'&&x.title.length<=200&&typeof x.text==='string'&&x.text.length<=100000&&['en','ta'].includes(x.lang);
+try{let a=JSON.parse(localStorage.getItem(KEY)||'[]');mine=Array.isArray(a)?a.filter(valid):[]}catch{}function store(){try{localStorage.setItem(KEY,JSON.stringify(mine));return true}catch{$('status').textContent='Browser storage unavailable.';return false}}function node(tag,text){let e=document.createElement(tag);e.textContent=text;return e}function render(){let q=$('sq').value.toLowerCase(),f=$('filter').value;let all=[...seed.map(x=>({...x,source:'seed'})),...mine.map(x=>({...x,source:'mine'}))].filter(x=>(f==='all'||x.source===f)&&(x.title+' '+x.text).toLowerCase().includes(q));$('count').textContent=all.length+' summaries';$('results').replaceChildren();for(let b of all){let a=node('article',''),h=node('h3',b.title),d=node('details',''),s=node('summary','Read summary'),p=node('pre',b.text);d.append(s,p);a.append(h,d);if(b.source==='mine'){let del=node('button','Delete');del.onclick=()=>{if(confirm('Delete this note?')){mine=mine.filter(x=>x.id!==b.id);store();render()}};a.append(del)}$('results').append(a)}}
+window.addNote=(title,text,lang)=>{if(mine.some(x=>x.title===title&&x.text===text))return true;mine.unshift({id:String(Date.now())+Math.random(),title,text,lang});const ok=store();if(!ok)mine.shift();render();return ok};
+['sq','filter'].forEach(x=>$(x).addEventListener('input',render));fetch('./books.json').then(r=>{if(!r.ok)throw Error('Failed to load');return r.json()}).then(a=>{seed=a;render()}).catch(()=>{$('status').textContent='Open via GitHub Pages to load included summaries.'});render();
+})();</script>
+<script>(()=>{const $=i=>document.getElementById(i);let n=0,m=0,cur=null;const cut=(t,max)=>{const w=[...t.matchAll(/\S+/g)];if(w.length<=max)return t;const p=t.slice(0,w[max].index);const e=Math.max(p.lastIndexOf(". "),p.lastIndexOf(".\n"));return (e>0?p.slice(0,e+1):p)+"\n\n[Shortened. Open the source for the rest.]"};
+const host=()=>"https://"+$("wg").value+".wikipedia.org";const api=async p=>{const r=await fetch(host()+"/w/api.php?"+new URLSearchParams({action:"query",format:"json",origin:"*",...p}),{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status);return (await r.json()).query};
+const el=(t,x)=>{const e=document.createElement(t);e.textContent=x;return e};
+async function show(title,box,id){
+  cur=[title,box,id];const max=+$("wl").value,end=$("we").checked,lang=$("wg").value,opt=()=>$("wl").value+$("we").checked;const was=opt();
+  box.textContent="Loading…";
+  try{const q=await api({prop:"extracts",explaintext:1,titles:title});if(id!==n)return;
+    const text=Object.values(q.pages)[0].extract||"";
+    const m=end&&text.match(/^== *(?:Plot|Plot summary|Synopsis|Plot synopsis|Summary|Content|Contents|Overview|கதைச்சுருக்கம்|கதைச் சுருக்கம்|கதை|கதைக்களம்) *== *$/im);
+    let body=m?text.slice(m.index+m[0].length).split(/^== [^=].*==\s*$/m)[0]:text.split(/^==/m)[0];
+    body=body.replace(/^=+ *(.*?) *=+ *$/gm,"$1").trim();
+    let note=m?"Plot or contents section, may include the ending":"No plot section found, showing the introduction";
+    if(max)body=cut(body,max);else{body=text.split(/^==/m)[0].trim().split(/(?<=[.!?])\s+(?=[A-Z])/).slice(0,2).join(" ");note="Short introduction"}
+    if(!end)note="Introduction only; it may still reveal some of the story";
+    if(was!==opt())return;
+    const sv=el("button","Save to library");sv.type="button";sv.onclick=()=>{sv.textContent=window.addNote(title,body+"\n\nSource: "+a.href+" (Wikipedia, CC BY-SA)",lang)?"Saved ✓":"Could not save"};
+    const a=el("a","Source: Wikipedia (CC BY-SA) ↗");a.href=host()+"/wiki/"+encodeURIComponent(title.replace(/ /g,"_"));a.target="_blank";a.rel="noopener";
+    box.replaceChildren(el("h3",title),el("small",note),el("pre",body||"No text available."),a,el("br",""),sv);
+  }catch(e){if(id===n)box.textContent="Could not load the summary. Try again."}
+}
+async function gbooks(box){
+  const v=$("sq").value.trim(),id=++m;box.hidden=false;box.textContent="Loading Google Books…";
+  try{const p=new URLSearchParams({q:v,maxResults:5,langRestrict:$("wg").value}),k=$("k").value.trim();if(k)p.set("key",k);
+    const r=await fetch("https://www.googleapis.com/books/v1/volumes?"+p,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status===429?"daily limit reached; add an API key on the Catalog tab":r.status);
+    const list=((await r.json()).items||[]).map(x=>x.volumeInfo).filter(x=>x?.description);if(id!==m)return;
+    box.replaceChildren(el("small",list.length?"Publisher descriptions from Google Books, not full plot summaries":"Google Books has no description for this search."));
+    for(const x of list){const title=x.title+(x.authors?" by "+x.authors.join(", "):""),text=x.description.replace(/<[^>]*>/g," ");
+      const sv=el("button","Save to library");sv.type="button";sv.onclick=()=>{sv.textContent=window.addNote(title.slice(0,200),text+"\n\nSource: Google Books",$("wg").value)?"Saved ✓":"Could not save"};
+      box.append(el("h3",title),el("pre",text),sv)}
+  }catch(e){if(id===m)box.textContent="Google Books unavailable ("+e.message+")."}
+}
+async function search(){
+  const v=$("sq").value.trim(),id=++n;$("wr").replaceChildren();
+  if(!v){$("ws2").textContent="Type a book name first.";return}
+  $("ws2").textContent="Searching…";
+  const gbox=el("article","");gbox.hidden=true;const gb=el("button","Google Books description");gb.type="button";gb.onclick=()=>gbooks(gbox);$("wr").append(gb," ",gbox);
+  try{const q=await api({list:"search",srsearch:$("wg").value==="en"?v+" book":v,srlimit:5});if(id!==n)return;
+    if(!q.search.length){$("ws2").textContent="Nothing on Wikipedia. Try Google Books.";return}
+    $("ws2").textContent="Pick the right one:";
+    const box=el("article","");box.hidden=true;
+    for(const h of q.search){const b=el("button",h.title);b.type="button";b.onclick=()=>{box.hidden=false;show(h.title,box,id)};$("wr").append(b," ")}
+    $("wr").append(box);
+  }catch(e){if(id===n)$("ws2").textContent="Online search failed. Check your connection."}
+}
+$("wb").onclick=search;$("wg").onchange=()=>{if($("sq").value.trim())search()};$("we").onchange=$("wl").onchange=()=>{if(cur&&cur[1].isConnected&&!cur[1].hidden)show(...cur)};$("sq").addEventListener("keydown",e=>{if(e.key==="Enter")search()});
+})();</script>
+</body>
+</html>
